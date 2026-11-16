@@ -365,23 +365,3 @@ Cobre:
 * HTTP (roteamento e respostas; a parte que abre sockets depende das permissões do ambiente)
 * WhatsApp/feira (consultas por turma, código de vínculo de professor, publicação após confirmação e filtro de mensagens)
 * IA (parse, JSON, política anti-resposta-pronta)
-
-## 14. Limitações conhecidas
-
-* `src/transcription.c` e `src/image.c` ainda não têm provedor local e retornam `ERROR_NOT_IMPLEMENTED`. Na integração da feira, transcrição e descrição podem chegar prontas pela API escolar.
-* A API escolar fornece `from_ref` pseudônimo, não o telefone. O histórico pode mostrar o nome de um professor vinculado ou um telefone que já exista no banco; não consegue descobrir o número de um aluno a partir do identificador anônimo.
-* O histórico local registra a hora em que o SAE recebeu a mensagem. Embora a inbox forneça `ts`, esse horário original ainda não é salvo no banco. A tela exibe o registro local no fuso `America/Cuiaba`.
-* A rota de resposta exige o ID de uma mensagem recebida. A API escolar atual não permite iniciar conversa com um número arbitrário nem enviar notificações em massa.
-* Sem HTTPS embutido: use nginx/Caddy com TLS se o painel for publicado fora do computador local.
-* Sessões ficam em memória e não sobrevivem a reinício do servidor.
-* O hash atual é SHA-256 com salt; antes de produção, migrar para Argon2id ou bcrypt.
-* O teste do servidor HTTP precisa de permissão para abrir sockets; em ambientes restritos, ele é pulado.
-
-## 15. Próximas etapas
-
-* Validar o fluxo completo de inbox, IA e resposta em um celular autorizado, usando as credenciais locais sem publicá-las.
-* Definir com o mantenedor da API escolar se ela pode fornecer telefone real e horário original (`ts`); atualizar o SAE somente se o contrato for ampliado.
-* Implementar provedores locais de transcrição e visão se o funcionamento sem os serviços da API escolar for necessário.
-* Migrar hashes SHA-256 para Argon2id ou bcrypt.
-* Persistir sessões em SQLite ou Redis.
-* Executar os testes HTTP em um ambiente com sockets habilitados.
