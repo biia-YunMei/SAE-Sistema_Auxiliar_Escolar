@@ -208,6 +208,43 @@ make clean      # Remove arquivos gerados
 - [Configuração e portabilidade](projeto%20de%20ciencias/school-system/docs/CONFIGURACAO_E_PORTABILIDADE.md)
 - [Documentação detalhada do back-end](projeto%20de%20ciencias/school-system/README.md)
 
+## API e permissões
+
+A API HTTP usa JSON. As rotas principais incluem:
+
+| Recurso | Rotas | Acesso geral |
+| --- | --- | --- |
+| Sessão | `POST /api/auth`, `POST /api/auth/logout` | Login público; logout autenticado |
+| Cadastro inicial | `POST /api/bootstrap` | Apenas enquanto o sistema ainda não tem o primeiro usuário |
+| Usuários e professores | `/api/users`, `/api/teachers` | Administração pela coordenação |
+| Alunos | `/api/students`, `/api/students/class` | Coordenação; vínculo conforme permissão da turma |
+| Turmas | `/api/classes` | Coordenação administra; professores acessam suas turmas |
+| Tarefas | `/api/tasks` | Coordenação e professores, respeitando propriedade e vínculo |
+| Comunicados | `/api/notices` | Coordenação administra; professores e alunos consultam os permitidos |
+| WhatsApp | `/api/whatsapp/teacher-link-code`, `/api/whatsapp/teacher-link` | Professor autenticado vincula ou remove o próprio vínculo |
+| Histórico | `GET /api/messages` | Coordenação; professores veem mensagens das turmas vinculadas |
+
+As permissões são verificadas no back-end. O aluno não tem login no painel e
+suas consultas pelo WhatsApp são limitadas ao contexto disponível para sua
+turma. Consulte o [guia de uso e permissões](projeto%20de%20ciencias/school-system/docs/USO_E_PERMISSOES.md)
+para detalhes.
+
+## Banco e segurança
+
+O SQLite usa migrações idempotentes, chaves estrangeiras e consultas
+parametrizadas. O schema representa usuários e perfis, turmas, vínculos de
+professores e alunos, tarefas, comunicados, mensagens e estado das conversas.
+Senhas são armazenadas como hash com salt; tokens e credenciais não devem ser
+incluídos no repositório. O servidor HTTP embutido não fornece TLS; implantações
+acessíveis pela rede devem usar HTTPS por meio de um proxy.
+
+## Testes disponíveis
+
+`make tests` executa a suíte automatizada. Ela cobre validação, banco SQLite,
+autenticação, permissões, turmas, operações de tarefas, rotas HTTP, fluxos de
+WhatsApp e interpretação da IA. A disponibilidade de testes HTTP que abrem
+sockets depende das permissões do ambiente.
+
 ## Estado e limites conhecidos
 
 O escopo atual do SAE está concluído: painel, API C/SQLite, controle de acesso,
