@@ -1,5 +1,5 @@
 {
-  description = "Ambiente de desenvolvimento do School System Backend";
+  description = "Ambiente de desenvolvimento do SAE - Sistema Auxiliar Escolar";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 

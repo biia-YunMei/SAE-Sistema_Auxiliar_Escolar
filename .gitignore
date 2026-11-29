@@ -1,4 +1,5 @@
 .env
+.env.bootstrap.tmp.*
 .sae-session
 *.db
 *.db-shm

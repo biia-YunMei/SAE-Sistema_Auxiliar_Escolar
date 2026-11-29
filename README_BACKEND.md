@@ -18,13 +18,13 @@ Núcleo do sistema que:
 * Consulta a inbox da API escolar e responde mensagens recebidas pelo ID original. Não inicia conversa com números arbitrários.
 * Processa perguntas com IA remota opcional e validação pelo back-end.
 * Armazena tarefas, provas, trabalhos e comunicados.
-* Expõe API HTTP integrada ao painel web em `../../ScienceFair2026`.
+* Expõe API HTTP integrada ao painel web em `Front-end`.
 
 ## 2. Arquitetura
 
 ```
 ┌──────────────────────────────┐
-│ Painel HTML/JS               │ ../../ScienceFair2026
+│ Painel HTML/JS               │ Front-end
 ├──────────────────────────────┤
 │ API HTTP + controllers       │ src/http/{server,router,controllers}/*.c
 ├──────────────────────────────┤
@@ -45,9 +45,12 @@ Módulos principais:
 ## 3. Estrutura de Diretórios
 
 ```
-school-system/
+SAE-Sistema_Auxiliar_Escolar/
 ├── Makefile                  # build, testes e instalação do comando sae
 ├── README.md
+├── README_BACKEND.md         # esta referência técnica
+├── .env.example              # modelo de configuração local
+├── Front-end/                # painel HTML/JS
 ├── docs/                     # configuração, portabilidade e permissões
 ├── include/                  # interfaces públicas dos módulos
 ├── src/
@@ -61,7 +64,8 @@ school-system/
 │       ├── server.c / router.c
 │       └── controllers/       # endpoints HTTP
 ├── testes/                   # testes automatizados
-└── data/                     # banco e cursor locais (ignorados pelo Git)
+├── data/                     # banco SQLite e cursor
+└── logs/                     # logs da aplicação
 ```
 
 Documentação complementar:
@@ -158,30 +162,25 @@ para as variáveis de configuração.
 
 ## 6. Execução e primeiros passos
 
+Execute os comandos a partir da raiz do repositório. Para a configuração inicial,
+copie `.env.example` para `.env` e defina `SAE_BOOTSTRAP_KEY` com pelo menos 32
+caracteres. Inicie o servidor:
+
 ```bash
-# Crie .env apenas se precisar alterar configurações ou integrar serviços externos
+cp .env.example .env
 make
 sae servidor
 ```
 
-Com o servidor ativo, abra `http://127.0.0.1:8080/` no navegador. O front-end é
-servido pelo próprio SAE; use `http://127.0.0.1:8080/setup.html` para o cadastro
-inicial e não abra os arquivos HTML diretamente com `file://`.
+Abra `http://127.0.0.1:8080/setup.html` para criar o primeiro administrador;
+depois use `http://127.0.0.1:8080/` para acessar o painel. Não abra os arquivos
+HTML diretamente com `file://`. A chave de bootstrap é removida do `.env` após
+a configuração inicial. Para a configuração completa, consulte o [README da raiz](README.md).
 
 Sinais `SIGINT`/`SIGTERM` finalizam o servidor limpando recursos.
 
-Em outro terminal, crie o primeiro coordenador. Este é o único comando que
-pode ser usado sem uma sessão iniciada:
-
-```bash
-sae -ca -n "Nome do coordenador" -p +5566999999999
-sae login -p +5566999999999
-```
-
-O terminal solicita a senha sem exibi-la. Não passe senhas como argumentos do
-comando, pois elas podem ficar no histórico do shell e visíveis na lista de processos.
-
-Depois do login, a sessão fica salva localmente em `.sae-session`. Use
+Após o cadastro inicial, entre pelo terminal com `sae login -p TELEFONE`. A
+senha é solicitada sem aparecer na tela; não a passe como argumento. Use
 `sae logout` ao terminar.
 
 ## 7. Comandos do terminal

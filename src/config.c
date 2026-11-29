@@ -2,7 +2,8 @@
  * Implementação da leitura de configuração.
  *
  * Estratégia:
- *   1. Tenta carregar /etc/school-backend.env e ./.env (apenas se existirem).
+ *   1. Carrega .env na raiz do repositório; durante a migração, aceita também
+ *      o caminho antigo. /etc/school-backend.env continua como alternativa.
  *   2. Lê variáveis de ambiente, com defaults seguros.
  *   3. NÃO imprime segredos em logs.
  */
@@ -31,11 +32,12 @@
 #endif
 
 #ifndef SAE_DEFAULT_WEB_ROOT
-#define SAE_DEFAULT_WEB_ROOT "../../ScienceFair2026"
+#define SAE_DEFAULT_WEB_ROOT "Front-end"
 #endif
 
 static AppConfig g_current_config;
 static int g_config_loaded = 0;
+static const char *g_local_env_path = ".env";
 static pthread_mutex_t g_bootstrap_env_mutex = PTHREAD_MUTEX_INITIALIZER;
 static int g_bootstrap_cleanup_done = 0;
 
@@ -66,10 +68,10 @@ static int  parse_int_env(const char *name, int defv)
 
 /* Carrega um arquivo .env simples (apenas KEY=VALUE por linha).
  * Apenas preenche variáveis que ainda não estão definidas. */
-static void load_env_file(const char *path)
+static int load_env_file(const char *path)
 {
     FILE *f = fopen(path, "r");
-    if (!f) return;
+    if (!f) return 0;
 
     char line[1024];
     while (fgets(line, sizeof line, f)) {
@@ -108,6 +110,7 @@ static void load_env_file(const char *path)
         }
     }
     fclose(f);
+    return 1;
 }
 
 static int is_bootstrap_env_line(const char *line)
@@ -137,7 +140,7 @@ int config_clear_bootstrap_key(void)
 #else
     (void)unsetenv("SAE_BOOTSTRAP_KEY");
 #endif
-    FILE *source = fopen(".env", "rb");
+    FILE *source = fopen(g_local_env_path, "rb");
     if (!source) {
         int missing = errno == ENOENT;
         if (missing) g_bootstrap_cleanup_done = 1;
@@ -147,7 +150,8 @@ int config_clear_bootstrap_key(void)
 
     char temporary[96];
     int path_len = snprintf(temporary, sizeof temporary,
-                            ".env.bootstrap.tmp.%ld", (long)getpid());
+                            "%s.bootstrap.tmp.%ld", g_local_env_path,
+                            (long)getpid());
     if (path_len < 0 || (size_t)path_len >= sizeof temporary) {
         fclose(source);
         (void)pthread_mutex_unlock(&g_bootstrap_env_mutex);
@@ -167,7 +171,7 @@ int config_clear_bootstrap_key(void)
     }
 
     struct stat file_stat;
-    int have_mode = stat(".env", &file_stat) == 0;
+    int have_mode = stat(g_local_env_path, &file_stat) == 0;
     char line[4096];
     int at_line_start = 1, skip_line = 0, removed = 0;
     int failed = 0;
@@ -202,9 +206,9 @@ int config_clear_bootstrap_key(void)
 #endif
     int replace_result = 0;
 #if defined(_WIN32)
-    if (remove(".env") != 0 && errno != ENOENT) replace_result = -1;
+    if (remove(g_local_env_path) != 0 && errno != ENOENT) replace_result = -1;
 #endif
-    if (replace_result == 0 && rename(temporary, ".env") != 0) replace_result = -1;
+    if (replace_result == 0 && rename(temporary, g_local_env_path) != 0) replace_result = -1;
     if (replace_result != 0) (void)remove(temporary);
     if (replace_result == 0) g_bootstrap_cleanup_done = 1;
     (void)pthread_mutex_unlock(&g_bootstrap_env_mutex);
@@ -219,7 +223,13 @@ int config_load(AppConfig *out)
     memset(out, 0, sizeof *out);
     g_bootstrap_cleanup_done = 0;
 
-    load_env_file(".env");
+    /* Compatibilidade temporária: se o SAE for iniciado na raiz após a
+     * reorganização, ainda encontra a configuração local do caminho antigo. */
+    g_local_env_path = ".env";
+    if (!load_env_file(g_local_env_path)) {
+        g_local_env_path = "projeto de ciencias/school-system/.env";
+        (void)load_env_file(g_local_env_path);
+    }
     load_env_file("/etc/school-backend.env");
 
     /* O backend HTTP não tem TLS. Mantém o socket apenas em loopback; o

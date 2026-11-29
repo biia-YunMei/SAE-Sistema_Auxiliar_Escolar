@@ -29,7 +29,7 @@ A coordenação administra usuários, turmas e comunicados. Professores podem ca
 | Professores | Gerenciam tarefas e comunicados autorizados pelo painel ou WhatsApp; confirmam publicações antes de gravá-las. |
 | Alunos | Consultam atividades e avisos pelo fluxo de mensagens, sem acesso administrativo ao site. |
 | Acesso | Login por telefone e senha; autorização validada no servidor. Sessões permanecem em memória até expirar ou o servidor reiniciar. |
-| SQLite | Migrações idempotentes, chaves estrangeiras e consultas parametrizadas. O banco principal fica em `projeto de ciencias/school-system/data/school.db`. |
+| SQLite | Migrações idempotentes, chaves estrangeiras e consultas parametrizadas. O banco principal fica em `data/school.db`. |
 | WhatsApp | Robô consulta a inbox a cada 20 segundos quando as configurações de API e IA estão disponíveis. Filtra mensagens e responde citando o ID recebido. |
 | Vínculo do professor | Professor vincula ou desvincula sua conta pelo painel ou terminal. Códigos temporários são de uso único. |
 | IA | Interpreta mensagens de professores e ajuda alunos como tutora, com validação e confirmação no back-end. Usa Gemini quando configurado. |
@@ -41,16 +41,16 @@ A coordenação administra usuários, turmas e comunicados. Professores podem ca
 
 ```text
 SAE-Sistema_Auxiliar_Escolar/
-├── ScienceFair2026/                 # Painel HTML, CSS e JavaScript
-├── projeto de ciencias/
-│   └── school-system/               # Back-end C11
-│       ├── include/                 # Interfaces públicas
-│       ├── src/                     # Implementação da API e CLI
-│       ├── testes/                  # Testes automatizados
-│       ├── Makefile                 # Compilação e instalação do comando
-│       ├── flake.nix                # Ambiente NixOS
-│       └── docs/                    # Documentação técnica do back-end
-└── README.md
+├── Front-end/                       # Painel HTML, CSS e JavaScript
+├── include/                         # Interfaces públicas em C
+├── src/                             # API, CLI e regras de negócio em C
+├── testes/                          # Testes automatizados
+├── docs/                            # Manuais e configuração
+├── data/                            # Banco SQLite e cursor local
+├── Makefile                         # Compilação e instalação do comando sae
+├── .env.example                     # Modelo de configuração local
+├── README.md
+└── README_BACKEND.md                # Detalhes técnicos do back-end
 ```
 
 ## Começar
@@ -62,7 +62,7 @@ O servidor deve ficar aberto em um terminal. Os comandos administrativos são ex
 Use o terminal **UCRT64**:
 
 ```bash
-cd "/c/SAE-Sistema_Auxiliar_Escolar/projeto de ciencias/school-system"
+cd "/c/SAE-Sistema_Auxiliar_Escolar"
 make
 sae servidor
 ```
@@ -80,7 +80,7 @@ source ~/.bashrc
 sudo apt update
 sudo apt install -y build-essential pkg-config libsqlite3-dev libcurl4-openssl-dev libssl-dev
 
-cd "projeto de ciencias/school-system"
+cd SAE-Sistema_Auxiliar_Escolar
 make
 sae servidor
 ```
@@ -89,7 +89,7 @@ sae servidor
 
 ```bash
 sudo pacman -S --needed base-devel pkgconf sqlite curl openssl
-cd "projeto de ciencias/school-system"
+cd SAE-Sistema_Auxiliar_Escolar
 make
 sae servidor
 ```
@@ -97,7 +97,7 @@ sae servidor
 ### NixOS
 
 ```bash
-cd "projeto de ciencias/school-system"
+cd SAE-Sistema_Auxiliar_Escolar
 nix develop
 make
 sae servidor
@@ -105,7 +105,7 @@ sae servidor
 
 ## Primeiro acesso
 
-Antes de iniciar pela primeira vez, copie `projeto de ciencias/school-system/.env.example` para `.env` nessa mesma pasta e defina uma chave `SAE_BOOTSTRAP_KEY` local com pelo menos 32 caracteres. Não publique nem compartilhe esse arquivo.
+Em uma instalação nova, copie `.env.example` para `.env` na raiz do repositório e defina `SAE_BOOTSTRAP_KEY` com pelo menos 32 caracteres. Não publique nem compartilhe esse arquivo. Se você já tinha `.env` no caminho antigo, não o substitua pelo modelo vazio: o servidor ainda lê a configuração antiga enquanto não houver `.env` na raiz. Depois, mova seu arquivo para a raiz com `mv 'projeto de ciencias/school-system/.env' .env`.
 
 Inicie o servidor e abra `http://127.0.0.1:8080/setup.html`. A página verifica se o cadastro inicial ainda está disponível e direciona para a criação do primeiro administrador. A chave de bootstrap é solicitada na página e removida da configuração após a criação do primeiro usuário.
 
@@ -203,10 +203,10 @@ make clean      # Remove arquivos gerados
 ## Documentação
 
 - [Licença MIT](LICENSE)
-- [Uso e permissões](projeto%20de%20ciencias/school-system/docs/USO_E_PERMISSOES.md)
-- [Manual de WhatsApp para professores](projeto%20de%20ciencias/school-system/docs/MANUAL_WHATSAPP_PROFESSORES.md)
-- [Configuração e portabilidade](projeto%20de%20ciencias/school-system/docs/CONFIGURACAO_E_PORTABILIDADE.md)
-- [Documentação detalhada do back-end](projeto%20de%20ciencias/school-system/README.md)
+- [Uso e permissões](docs/USO_E_PERMISSOES.md)
+- [Manual de WhatsApp para professores](docs/MANUAL_WHATSAPP_PROFESSORES.md)
+- [Configuração e portabilidade](docs/CONFIGURACAO_E_PORTABILIDADE.md)
+- [Documentação detalhada do back-end](README_BACKEND.md)
 
 ## API e permissões
 
@@ -226,7 +226,7 @@ A API HTTP usa JSON. As rotas principais incluem:
 
 As permissões são verificadas no back-end. O aluno não tem login no painel e
 suas consultas pelo WhatsApp são limitadas ao contexto disponível para sua
-turma. Consulte o [guia de uso e permissões](projeto%20de%20ciencias/school-system/docs/USO_E_PERMISSOES.md)
+turma. Consulte o [guia de uso e permissões](docs/USO_E_PERMISSOES.md)
 para detalhes.
 
 ## Banco e segurança

@@ -35,9 +35,9 @@ projeto. O `.env` não deve ser enviado ao Git.
 
 | Variável | Padrão | Uso |
 |---|---|---|
-| `SERVER_HOST` | `0.0.0.0` | Endereço do servidor HTTP. |
+| `SERVER_HOST` | `127.0.0.1` | Endereço do servidor HTTP; o backend mantém o acesso local por padrão. |
 | `SERVER_PORT` | `8080` | Porta HTTP. |
-| Front-end | `ScienceFair2026` do checkout usado no build | Caminho fixado no executável; independe da pasta de execução e não é sobrescrito por valores antigos no ambiente. Para personalizar, compile com `make SAE_WEB_ROOT=/caminho/absoluto`. |
+| Front-end | `Front-end` do checkout usado no build | Caminho fixado no executável; independe da pasta de execução e não é sobrescrito por valores antigos no ambiente. Para personalizar, compile com `make SAE_WEB_ROOT=/caminho/absoluto`. |
 | `DATABASE_PATH` | `data/school.db` | Arquivo SQLite principal, relativo à pasta em que o servidor é iniciado. O antigo `$HOME/school.db` é redirecionado para esse caminho. |
 | `LOG_DIR` | `logs` | Diretório de logs. |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARN` ou `ERROR`. |
