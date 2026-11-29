@@ -7,9 +7,9 @@
 ![C11](https://img.shields.io/badge/back--end-C11-A8B9CC?logo=c&logoColor=white)
 ![SQLite](https://img.shields.io/badge/banco-SQLite-003B57?logo=sqlite&logoColor=white)
 ![API](https://img.shields.io/badge/API-HTTP%2FJSON-0B7285)
-![Status](https://img.shields.io/badge/status-em%20desenvolvimento-F59F00)
+![Status](https://img.shields.io/badge/status-projeto%20conclu%C3%ADdo-2F9E44)
 
-[Começar](#começar) · [Recursos](#recursos) · [Comandos](#comandos-principais) · [WhatsApp](#whatsapp-pela-api-escolar) · [Documentação](#documentação)
+[Começar](#começar) · [Recursos](#recursos) · [WhatsApp](#whatsapp) · [Comandos](#comandos-principais) · [Documentação](#documentação)
 
 </div>
 
@@ -17,30 +17,31 @@
 
 ## Sobre o projeto
 
-O SAE é um sistema para apoiar a comunicação entre coordenação, professores e alunos. O back-end é escrito em C11, expõe uma API HTTP/JSON e guarda os dados em SQLite.
+O SAE é um sistema para apoiar a comunicação entre coordenação, professores e alunos. O back-end é escrito em C11, expõe uma API HTTP/JSON, guarda os dados em SQLite e integra-se ao painel web desta pasta.
 
-A coordenação administra usuários, turmas e comunicados. Professores podem cadastrar e acompanhar tarefas. A IA pode usar Gemini 3.8 Flash com chave armazenada somente no `.env` local do back-end. Para a feira, a integração de mensagens usa a API escolar já fornecida; não é necessário criar aplicativo ou webhook na Meta.
+A coordenação administra usuários, turmas e comunicados. Professores podem cadastrar tarefas e comunicados pelo site ou WhatsApp. A IA pode usar Gemini 3.8 Flash com chave armazenada somente na configuração local do back-end. A integração de mensagens usa a API escolar configurada; não requer aplicativo, webhook ou credenciais da Meta.
 
 ## Recursos
 
 | Área | Disponível atualmente |
 | --- | --- |
-| Usuários | Cadastro e listagem de coordenadores, professores e alunos. |
-| Acesso | Login por telefone e senha; token de sessão mantido em memória pelo servidor. |
-| Turmas | Criação de turmas e vínculo de professores e alunos. |
-| Tarefas | Criação e listagem por turma; edição e exclusão pela API. |
-| Comunicados | API para criar e consultar avisos. |
-| WhatsApp | Com a integração configurada, o cliente consulta a inbox a cada 20 segundos, filtra a moderação e responde citando o ID recebido. A API fornece `from_ref` pseudônimo, não o telefone, e não permite iniciar conversa com um número arbitrário. |
-| Histórico de mensagens | Exibe nome/telefone quando esses dados existem no SAE; pela API escolar, mensagens de alunos chegam apenas com identificador pseudônimo. O horário exibido é o registro local, no fuso de Cuiabá. |
-| IA e mídia | A IA remota é opcional. A API escolar pode fornecer transcrição/descrição; os módulos locais de áudio e imagem ainda são stubs. |
-| Segurança | Permissões por perfil, SQL parametrizado, validação de entrada e limite de tentativas de login. |
-| Portabilidade | Build para MSYS2/Windows, Ubuntu e derivados, NixOS e outras distribuições Linux. |
+| Coordenação | Administra usuários, professores, alunos, turmas e comunicados. |
+| Professores | Gerenciam tarefas e comunicados autorizados pelo painel ou WhatsApp; confirmam publicações antes de gravá-las. |
+| Alunos | Consultam atividades e avisos pelo fluxo de mensagens, sem acesso administrativo ao site. |
+| Acesso | Login por telefone e senha; autorização validada no servidor. Sessões permanecem em memória até expirar ou o servidor reiniciar. |
+| SQLite | Migrações idempotentes, chaves estrangeiras e consultas parametrizadas. O banco principal fica em `projeto de ciencias/school-system/data/school.db`. |
+| WhatsApp | Robô consulta a inbox a cada 20 segundos quando as configurações de API e IA estão disponíveis. Filtra mensagens e responde citando o ID recebido. |
+| Vínculo do professor | Professor vincula ou desvincula sua conta pelo painel ou terminal. Códigos temporários são de uso único. |
+| IA | Interpreta mensagens de professores e ajuda alunos como tutora, com validação e confirmação no back-end. Usa Gemini quando configurado. |
+| Privacidade | A API escolar fornece `from_ref` pseudônimo, não o telefone do remetente; não permite iniciar conversa com números arbitrários. |
+| Segurança | Permissões por perfil, SQL parametrizado, validação de entrada, senha protegida e limite de tentativas de login. |
+| Plataformas | Compilação com GCC/Clang em Linux e MSYS2 UCRT64 no Windows; ambiente Nix disponível. |
 
 ## Estrutura
 
 ```text
 SAE-Sistema_Auxiliar_Escolar/
-├── ScienceFair2026/                 # Front-end (mantido separadamente)
+├── ScienceFair2026/                 # Painel HTML, CSS e JavaScript
 ├── projeto de ciencias/
 │   └── school-system/               # Back-end C11
 │       ├── include/                 # Interfaces públicas
@@ -84,6 +85,15 @@ make
 sae servidor
 ```
 
+### Arch Linux e derivados
+
+```bash
+sudo pacman -S --needed base-devel pkgconf sqlite curl openssl
+cd "projeto de ciencias/school-system"
+make
+sae servidor
+```
+
 ### NixOS
 
 ```bash
@@ -95,13 +105,11 @@ sae servidor
 
 ## Primeiro acesso
 
-Com o servidor em execução, abra outro terminal e crie o primeiro coordenador apenas uma vez:
+Antes de iniciar pela primeira vez, copie `projeto de ciencias/school-system/.env.example` para `.env` nessa mesma pasta e defina uma chave `SAE_BOOTSTRAP_KEY` local com pelo menos 32 caracteres. Não publique nem compartilhe esse arquivo.
 
-```bash
-sae -ca -n "Seu nome" -p "+5566999999999"
-```
+Inicie o servidor e abra `http://127.0.0.1:8080/setup.html`. A página verifica se o cadastro inicial ainda está disponível e direciona para a criação do primeiro administrador. A chave de bootstrap é solicitada na página e removida da configuração após a criação do primeiro usuário.
 
-Depois, entre no sistema:
+Depois, entre no painel por `http://127.0.0.1:8080/` ou autentique-se pelo terminal:
 
 ```bash
 sae login -p "+5566999999999"
@@ -131,6 +139,8 @@ O logout apaga o token salvo localmente e invalida a sessão no servidor. Para u
 | Vincular aluno | `sae aluno vincular -u ID_ALUNO -c ID_TURMA` |
 | Criar tarefa | `sae tarefa criar -c ID_TURMA -u ID_PROF -m MATERIA -n TITULO -v AAAA-MM-DD [-d DESCRICAO]` |
 | Listar tarefas | `sae tarefa listar -c ID_TURMA` |
+| Vincular WhatsApp do professor | `sae whatsapp vincular` |
+| Desvincular WhatsApp do professor | `sae whatsapp desvincular` |
 
 Exemplo de criação de professor, turma e tarefa:
 
@@ -143,80 +153,42 @@ sae tarefa criar -c 1 -u 1 -m "Matemática" -n "Exercícios da página 20" -v 20
 
 > `ID_USUARIO_PROF` é o ID mostrado em `sae usuario listar`. Já `ID_PROF`, na criação de tarefa, é o ID interno do professor. Consulte a API ou o banco caso seja necessário identificá-lo.
 
-## WhatsApp pela API escolar
+## WhatsApp
 
-Para a feira, o SAE deve consumir a API já hospedada em `https://api.cidades.io`. O programa consulta mensagens quando necessário; não precisa manter servidor público ou webhook, nem configurar credenciais da Meta.
+O SAE usa a API escolar configurada localmente. O fluxo não depende da Meta, de
+webhook público ou de túnel. A chave `ESCOLA_API_KEY` fica somente no `.env` do
+back-end; não a coloque no Git nem no front-end.
 
-### Validar acesso antes de programar
+Com `ESCOLA_API_KEY` configurada, o worker consulta a inbox a cada 20 segundos.
+Para responder automaticamente, a configuração de IA também precisa estar
+disponível. O log informa se a tutoria automática iniciou ou por que foi
+desativada. Consulte `sae escola whoami`, `sae escola inbox -l 5` e
+`sae escola ref` para verificar a integração manualmente.
 
-Use a chave `X-Escola-Key` que foi fornecida separadamente. Não a coloque neste README, no front-end, no Git ou em mensagens de suporte. O `.gitignore` da raiz já exclui arquivos `.env`.
+### Professores
 
-No terminal, leia a chave sem exibi-la nem gravá-la no histórico e consulte o endpoint de identificação:
+1. O professor entra no painel local em `http://127.0.0.1:8080/professores.html`
+   e, na aba **Visão geral**, seleciona **Vincular meu WhatsApp**. Também pode
+   gerar o código com `sae whatsapp vincular` após fazer login.
+2. Envia `VINCULAR <código>` ao WhatsApp do SAE dentro de 10 minutos.
+3. Envia tarefa ou lembrete em texto. O sistema valida a turma e as permissões,
+   apresenta uma prévia e só grava após a confirmação do professor.
+4. Para desvincular, usa o botão **Desvincular WhatsApp** ou executa
+   `sae whatsapp desvincular` com a própria sessão autenticada.
 
-```bash
-read -rsp "X-Escola-Key: " ESCOLA_KEY; echo
-curl -sS -H "X-Escola-Key: $ESCOLA_KEY" \
-  https://api.cidades.io/api/escola/sandbox/whoami
-```
+O desvínculo remove códigos e rascunhos pendentes; não apaga tarefas e avisos já
+publicados. O código é de uso único e vale por 10 minutos.
 
-Se `whoami` responder com erro `chave_invalida`, pare e peça uma nova chave ao responsável. Não tente repetidamente. Depois, do celular que será usado no teste, envie o código de convite fornecido separadamente para `+55 66 99669-5016` e mande `oi`. Consulte a caixa de entrada:
+### Alunos, privacidade e limites
 
-```bash
-curl -sS -H "X-Escola-Key: $ESCOLA_KEY" \
-  "https://api.cidades.io/api/escola/sandbox/inbox?limit=5"
-```
-
-Para usar o cliente C integrado ao executável, copie `.env.example` para `.env` dentro de `projeto de ciencias/school-system`, preencha `ESCOLA_API_KEY` localmente e execute:
-
-```bash
-sae escola whoami
-sae escola inbox -l 5
-sae escola reply -i m_182 -m "Anotei sua mensagem."
-sae escola ref
-```
-
-O cliente grava o cursor em `data/escola_api.cursor` por padrão. Para mudar o local, defina `ESCOLA_CURSOR_PATH`. O primeiro `inbox` sem cursor consulta as mensagens iniciais ainda disponíveis; chamadas seguintes usam o cursor salvo.
-
-### Contrato da API
-
-As rotas documentadas para este projeto são:
-
-| Método e rota | Uso |
-| --- | --- |
-| `GET /api/escola/sandbox/whoami` | Confirma a chave e informa o modo de recebimento e o tamanho da allowlist. |
-| `GET /api/escola/sandbox/inbox?limit=5` | Busca mensagens disponíveis. |
-| `GET /api/escola/sandbox/inbox?since=CURSOR` | Busca mensagens seguintes sem consumir nem apagar as anteriores. |
-| `POST /api/escola/sandbox/reply` | Responde citando o ID da mensagem com `in_reply_to`. |
-| `/api/escola/sandbox/ref` | Referência da API. |
-
-Exemplo de resposta a uma mensagem recebida:
-
-```bash
-curl -X POST \
-  -H "X-Escola-Key: $ESCOLA_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"in_reply_to":"m_182","text":"Anotei sua mensagem."}' \
-  https://api.cidades.io/api/escola/sandbox/reply
-```
-
-Quando terminar os testes no terminal, apague a chave da variável da sessão:
-
-```bash
-unset ESCOLA_KEY
-```
-
-O campo `in_reply_to` deve conter o `id` retornado pela inbox. Não há rota para enviar mensagem a um telefone arbitrário. A resposta é enviada exatamente como escrita; revise qualquer texto gerado por IA antes de publicá-lo.
-
-### Recebimento, privacidade e cursor
-
-- Guarde `proximo_cursor` em arquivo persistente e envie-o como `since` na próxima consulta. Repetir um cursor devolve as mesmas mensagens.
-- Use `from_ref` como identificador pseudônimo; a API não fornece o telefone do remetente.
-- Áudios chegam transcritos no campo `text`. Imagens chegam descritas em dados estruturados, não como arquivo bruto.
-- Só exiba mensagens com `moderacao: "ok"`. Trate `bloqueada` e `indisponivel` como conteúdo que não deve ser exibido.
-- Respeite `PARAR`, `SAIR` e `VOLTAR`, os limites de chamadas e `Retry-After`. Não faça tentativas em laço apertado.
-- Em erros, programe pelo campo estável `erro`; `mensagem` é texto para humanos. `fora_da_janela_24h` exige que a pessoa mande uma nova mensagem.
-
-As rotas antigas de WhatsApp Business Cloud, tokens da Meta e webhook não fazem parte deste fluxo de feira. Não use `WHATSAPP_API_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET` ou `WHATSAPP_VERIFY_TOKEN` para integrar a API escolar.
+- A API entrega `from_ref`, um identificador pseudônimo, e não o telefone real.
+- O SAE responde a mensagens recebidas citando o ID da inbox. Não há envio para
+  números arbitrários nem disparo em massa pela API atual.
+- Mensagens são filtradas pela moderação e respostas geradas por IA são
+  identificadas como tal.
+- Áudios podem chegar transcritos pela API; os módulos locais de transcrição e
+  imagem não incluem provedores próprios.
+- O cursor de mensagens é salvo em `data/escola_api.cursor` por padrão.
 
 ## Desenvolvimento e qualidade
 
@@ -230,22 +202,30 @@ make clean      # Remove arquivos gerados
 
 ## Documentação
 
+- [Licença MIT](LICENSE)
 - [Uso e permissões](projeto%20de%20ciencias/school-system/docs/USO_E_PERMISSOES.md)
+- [Manual de WhatsApp para professores](projeto%20de%20ciencias/school-system/docs/MANUAL_WHATSAPP_PROFESSORES.md)
 - [Configuração e portabilidade](projeto%20de%20ciencias/school-system/docs/CONFIGURACAO_E_PORTABILIDADE.md)
-- Referência atualizada da API: `GET /api/escola/sandbox/ref` (base `https://api.cidades.io`).
 - [Documentação detalhada do back-end](projeto%20de%20ciencias/school-system/README.md)
 
-## Próximos passos
+## Estado e limites conhecidos
 
-- [x] Integrar no back-end C as rotas `whoami`, `inbox`, `reply` e `ref`, com cursor persistente e filtro de moderação.
-- [ ] Validar os comandos do cliente C com a chave local e testar uma resposta no celular autorizado.
-- [ ] Persistir o `ts` original da API; atualmente o histórico registra quando o SAE recebeu a mensagem e exibe no fuso de Cuiabá.
-- [ ] Decidir, com quem mantém a API escolar, se o telefone real poderá ser fornecido. Sem esse dado, o SAE só pode exibir `from_ref` e nomes de contatos já vinculados.
-- [ ] Implementar provedores locais de áudio e imagem; `src/transcription.c` e `src/image.c` ainda retornam `ERROR_NOT_IMPLEMENTED`.
-- [ ] Adicionar suporte de envio a número arbitrário somente se a API escolar oferecer essa rota. Hoje o envio é resposta a uma mensagem recebida.
-- [ ] Usar hash de senha com Argon2 ou bcrypt antes de produção.
-- [ ] Persistir sessões em banco de dados ou Redis.
-- [ ] Executar os testes HTTP em ambiente com permissão para abrir sockets; no ambiente de desenvolvimento usado, esse teste foi pulado por essa restrição.
+O escopo atual do SAE está concluído: painel, API C/SQLite, controle de acesso,
+cadastro escolar, tarefas e comunicados, integração com IA e fluxos de WhatsApp
+para professores e alunos estão documentados e integrados.
+
+Alguns limites dependem dos serviços externos ou são escolhas da implantação:
+
+- A API escolar não fornece o telefone real do remetente nem permite iniciar uma
+  conversa arbitrária ou disparar mensagens em massa.
+- Áudio e imagem dependem de dados já processados pela integração externa; o SAE
+  não inclui provedores locais para esses recursos.
+- As sessões ficam em memória e expiram ou são encerradas quando o servidor
+  reinicia.
+- O servidor HTTP embutido não oferece TLS. Para acesso fora do computador
+  local, coloque-o atrás de um proxy HTTPS.
+- O teste de integração que abre sockets precisa ser executado em um ambiente
+  que permita conexões locais; ambientes restritos podem ignorá-lo.
 
 ---
 
