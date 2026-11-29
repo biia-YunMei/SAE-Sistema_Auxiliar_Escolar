@@ -50,7 +50,7 @@ SAE-Sistema_Auxiliar_Escolar/
 ├── Makefile                         # Compilação e instalação do comando sae
 ├── .env.example                     # Modelo de configuração local
 ├── README.md
-└── README_BACKEND.md                # Detalhes técnicos do back-end
+
 ```
 
 ## Começar
