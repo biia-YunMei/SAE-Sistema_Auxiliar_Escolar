@@ -1,11 +1,63 @@
+# Configuração local e credenciais
 .env
-.env.bootstrap.tmp.*
+.env.*
+!.env.example
+!.env.*.example
+
+# Sessões e tokens locais do SAE
 .sae-session
+.sae-session.*
+
+# Bancos SQLite e arquivos auxiliares (WAL, SHM, journal e backups)
 *.db
-*.db-shm
-*.db-wal
-data/media/
-data/*.cursor
-data/*.cursor.tmp
-logs/
-build/
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Dados de execução, cursores da API e arquivos recebidos
+/data/*
+!/data/.gitkeep
+*.cursor
+*.cursor.*
+
+# Logs
+/logs/
+*.log
+*.log.*
+
+# Artefatos de compilação C e binários
+/build/
+**/build/
+**/obj/
+**/bin/
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.dll
+*.dylib
+*.exe
+
+# Arquivos temporários, backups e sobras de conflito
+*.tmp
+*.tmp.*
+*.temp
+*.bak
+*.bak-*
+*.orig
+*.rej
+*~
+*.swp
+*.swo
+
+# Sistema operacional e ferramentas locais
+.DS_Store
+Thumbs.db
+desktop.ini
+/result
+/result-*
+core
+core.*
